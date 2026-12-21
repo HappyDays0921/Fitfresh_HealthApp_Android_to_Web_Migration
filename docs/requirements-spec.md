@@ -62,7 +62,7 @@
 |---|---|---|---|
 | FR-101 | 아이디, 비밀번호, 비밀번호 확인, 이름, 나이로 가입한다. | `join`, `Register.php` | 필수 |
 | FR-102 | 가입 전 아이디 중복을 확인할 수 있다. 중복이면 가입할 수 없다. | `ValidateRequest`, `UserValidate.php` | 필수 |
-| FR-103 | 비밀번호는 BCrypt 해시로 저장한다. 평문은 저장·로그·응답 어디에도 남기지 않는다. | 원본 개선 | 필수 |
+| FR-103 | 비밀번호는 BCrypt 해시로 저장한다. 평문은 저장·로그·응답 어디에도 남기지 않는다. **[임시]** Security 도입 전에는 평문으로 저장하고, 응답·로그에 담지 않는 규칙만 지킨다. | 원본 개선 | 필수 |
 | FR-104 | 아이디·비밀번호로 로그인한다. 성공하면 세션을 만들고 메인으로 이동한다. | `login`, `Login.php` | 필수 |
 | FR-105 | 로그인 실패 시 "아이디 또는 비밀번호가 올바르지 않습니다"만 표시한다. (아이디 존재 여부를 구분해서 알려주지 않는다) | 원본 개선 | 필수 |
 | FR-106 | 로그아웃할 수 있다. | 신규 | 필수 |
@@ -159,8 +159,8 @@
 ### 5.1 보안
 | ID | 요구사항 |
 |---|---|
-| NFR-S1 | 비밀번호는 BCrypt로 해시한다. 응답, 로그, 예외 메시지에 비밀번호를 포함하지 않는다. |
-| NFR-S2 | Spring Security 세션 로그인을 사용하고, CSRF 보호를 켠 상태로 둔다. |
+| NFR-S1 | 비밀번호는 BCrypt로 해시한다. 응답, 로그, 예외 메시지에 비밀번호를 포함하지 않는다. **[임시]** Security 도입 전에는 평문 저장, 포함하지 않는 규칙만 적용. |
+| NFR-S2 | Spring Security 세션 로그인을 사용하고, CSRF 보호를 켠 상태로 둔다. **[임시]** 다른 API 구현이 끝날 때까지 Security 없이 `HttpSession` + 인터셉터로 로그인하고 CSRF 검사는 하지 않는다. 도입 후 이 항목을 적용한다. |
 | NFR-S3 | 모든 회원 데이터 조회·저장은 **세션의 로그인 사용자 기준**으로 한다. 요청 파라미터의 사용자 이름·id를 신뢰하지 않는다. |
 | NFR-S4 | DB 접속 정보는 `.env`로 분리하고 Git에 올리지 않는다. (`.gitignore` 적용 완료, `.env.example` 제공) |
 | NFR-S5 | 모든 SQL은 JPA/파라미터 바인딩을 사용한다. 문자열 연결 SQL을 쓰지 않는다. |
@@ -228,7 +228,7 @@ disease_ 1─N disease_food_ N─1 food_item_ 1─N food_link_
 | 구분 | 내용 | 상태 |
 |---|---|---|
 | 언어/빌드 | Java 21, Gradle (Groovy) | 확정 |
-| 프레임워크 | Spring Boot 4.2.0, Spring MVC, Data JPA, Validation, Security | 확정 (`build.gradle` 반영) |
+| 프레임워크 | Spring Boot 4.2.0, Spring MVC, Data JPA, Validation, Security | 확정. 단 **[임시]** Security 의존성은 `build.gradle`에서 주석 처리 중이며, 다른 API 구현 후 다시 켠다 |
 | DB | MySQL 8 (Docker `kdt-mysql`, 포트 3308, DB `kdt-spring`) | 확정 |
 | 설정 | `application.yaml` + `.env` | 확정 |
 | 화면 | Thymeleaf (서버 렌더링) | **[미정]** 추천 사항, 의존성 아직 없음 |
@@ -258,8 +258,8 @@ disease_ 1─N disease_food_ N─1 food_item_ 1─N food_link_
 | 단계 | 내용 |
 |---|---|
 | Step 0 | 환경설정: `application.yaml`, `.env`, DDL/시드 실행, 앱 기동 확인 |
-| Step 1 | `users_`: 엔티티, 회원가입, 중복확인, BCrypt |
-| Step 2 | Spring Security 세션 로그인/로그아웃, 접근 제어 |
+| Step 1 | `users_`: 엔티티, 회원가입, 중복확인 (BCrypt는 Security 도입 때 적용) |
+| Step 2 | 세션 로그인/로그아웃, 접근 제어 (임시로 `HttpSession` + 인터셉터. Spring Security는 다른 API 구현 후 도입) |
 | Step 3 | 기준 데이터 엔티티·조회 (`food_category_`, `disease_`, `survey_question_`, `food_item_`) |
 | Step 4 | 식습관 진단: 계산, 저장, 연령대 평균 비교 결과 |
 | Step 5 | 만성질환 진단: BMI, 단계별 설문, 점수 저장, 결과·추천 |
